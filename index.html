@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e2238">
+<title>铁皮对决 · 卡通坦克拆桥大乱斗</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage" class="in-menu">
+    <canvas id="game" width="2560" height="1440" aria-label="铁皮对决游戏画面"></canvas>
+    <div id="vignette"></div>
+
+    <!-- ============ 顶部 HUD（卡片由脚本按坦克数量动态生成） ============ -->
+    <div id="hud">
+      <div id="cardHost"></div>
+      <div id="centerInfo">
+        <div id="roundChip">第 1 回合</div>
+        <div id="turnChip"><i id="turnDot"></i><span id="turnText">蓝方行动</span></div>
+        <div id="windChip" title="本回合风向"><span class="wind-arrow" id="windArrow">·</span><span id="windText">无风</span></div>
+      </div>
+    </div>
+
+    <!-- ============ 回合 / 事件横幅 ============ -->
+    <div id="banner">
+      <div id="bannerMain"></div>
+      <div id="bannerSub"></div>
+    </div>
+
+    <!-- ============ 底部操作台：移动 / 角度力度 / 炮弹 ============ -->
+    <div id="bottomBar">
+      <div class="bb-row">
+        <div class="bb-move">
+          <button id="moveLeftBtn" class="bb-btn" type="button" aria-label="向左移动" title="向左移动 (A)">◀</button>
+          <button id="moveRightBtn" class="bb-btn" type="button" aria-label="向右移动" title="向右移动 (D)">▶</button>
+        </div>
+        <div class="bb-divider"></div>
+        <div class="bb-stat"><span class="bb-label">仰角</span><span class="bb-val" id="angleVal">45°</span></div>
+        <div class="bb-power">
+          <span class="bb-label">力度</span>
+          <div class="pbar"><div id="powerFill"></div></div>
+          <span class="bb-val" id="powerVal">0%</span>
+        </div>
+        <div class="bb-divider"></div>
+        <div class="bb-shells" id="shellBar">
+          <button class="shell-btn selected" data-shell="std" type="button" title="标准弹 · 普通：均衡好用，无限供应 (1)">
+            <span class="shell-tier" style="--tier:#C9D4E4">普</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="#3B4B63" stroke="#16233A" stroke-width="2"/><path d="M6.6 10.6a6 6 0 0 1 10.8 0" stroke="#FFD23F" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="9.4" cy="10" r="1.8" fill="#fff" opacity=".7"/></svg>
+            <span class="shell-name">标准</span>
+            <i class="shell-ammo">∞</i>
+          </button>
+          <button class="shell-btn" data-shell="he" type="button" title="高爆弹 · 精良：大范围爆炸，拆墙溅射都强 (2)">
+            <span class="shell-tier" style="--tier:#5FD0FF">良</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.1 5.1L19 5l-2 4.5 5 2.5-5 2.5 2 4.5-4.9-2.1L12 22l-2.1-5.1L5 19l2-4.5L2 12l5-2.5L5 5l4.9 2.1z" fill="#FF7A4A" stroke="#8E2B12" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="#FFE066"/></svg>
+            <span class="shell-name">高爆</span>
+            <i class="shell-ammo">2</i>
+          </button>
+          <button class="shell-btn" data-shell="drill" type="button" title="钻地弹 · 精良：穿透前 2 件支撑，专拆深层支柱 (3)">
+            <span class="shell-tier" style="--tier:#5FD0FF">良</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5l-4.4-7.2h2.6V8.4h3.6v5.9h2.6z" fill="#6FE3FF" stroke="#14506B" stroke-width="1.6" stroke-linejoin="round"/><rect x="7.4" y="3" width="9.2" height="5.6" rx="2" fill="#3B4B63" stroke="#16233A" stroke-width="1.6"/><path d="M9.4 9.2h5.2" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <span class="shell-name">钻地</span>
+            <i class="shell-ammo">1</i>
+          </button>
+          <button class="shell-btn" data-shell="napalm" type="button" title="燃烧弹 · 史诗：留下火场持续灼烧敌人 (4)">
+            <span class="shell-tier" style="--tier:#C08BFF">史</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4-3 5-3 9a3 3 0 0 0 6 0c0-1.4-.5-2.3-.5-2.3 2.2 1.7 3.5 3.9 3.5 6.3a6 6 0 0 1-12 0c0-4.4 4-6.3 6-13z" fill="#FF5E2B" stroke="#8E2B12" stroke-width="1.4"/><path d="M12 13c.6 1.6-1.4 2.2-1.4 4a1.4 1.4 0 0 0 2.8 0c0-1-.5-1.6-.5-1.6.9.7 1.1 2.6-.9 3.4" fill="#FFD23F"/></svg>
+            <span class="shell-name">燃烧</span>
+            <i class="shell-ammo">1</i>
+          </button>
+          <button class="shell-btn" data-shell="cluster" type="button" title="集束弹 · 传说：命中后分裂成 3 枚子母弹，大面积拆台 (5)">
+            <span class="shell-tier" style="--tier:#FFC93C">传</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.6 5.1.7-3.7 3.6.9 5.1-4.5-2.4-4.5 2.4.9-5.1L4.7 8.3l5.1-.7z" fill="#FF8AD8" stroke="#7A2E63" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="11" r="2.2" fill="#FFF0A8"/><circle cx="6.5" cy="18.5" r="1.6" fill="#FF8AD8"/><circle cx="17.5" cy="18.5" r="1.6" fill="#FF8AD8"/></svg>
+            <span class="shell-name">集束</span>
+            <i class="shell-ammo">1</i>
+          </button>
+        </div>
+      </div>
+      <div id="hintText">按住 空格 或鼠标左键蓄力，松开开炮</div>
+    </div>
+
+    <!-- ============ 右下角按钮 ============ -->
+    <div id="cornerBtns">
+      <button id="soundBtn" class="icon-btn" type="button" aria-label="声音开关" title="声音开关"></button>
+      <button id="pauseBtn" class="icon-btn" type="button" aria-label="暂停" title="暂停 (Esc)"></button>
+    </div>
+
+    <!-- ============ 菜单 / 结算遮罩 ============ -->
+    <div id="overlay">
+      <section id="menuScreen" class="screen">
+        <div class="menu-panel">
+          <div class="menu-left">
+            <div class="brand">
+              <div class="logo-wrap" aria-label="铁皮对决">
+                <span class="logo-outline">铁皮对决</span>
+                <span class="logo-fill">铁皮对决</span>
+              </div>
+              <div class="brand-sub">TIN TANKS <b>·</b> 拆桥坠击大乱斗</div>
+            </div>
+            <p class="tagline">打爆对手，或者拆掉他脚下的支撑！</p>
+
+            <div class="opt-group">
+              <div class="opt-label">对战模式</div>
+              <div class="seg" id="modeSeg">
+                <button type="button" class="seg-btn selected" data-mode="single">
+                  <span class="seg-ico">🤖</span>
+                  <span><b>单人挑战</b><small>对战电脑，三档难度</small></span>
+                </button>
+                <button type="button" class="seg-btn" data-mode="duo">
+                  <span class="seg-ico">🎮</span>
+                  <span><b>双人对战</b><small>同屏轮流开炮</small></span>
+                </button>
+                <button type="button" class="seg-btn" data-mode="net">
+                  <span class="seg-ico">🌐</span>
+                  <span><b>联机对战</b><small>两台设备实时对打</small></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="opt-group hidden" id="netOpts">
+              <div class="opt-label">联机房间</div>
+              <div class="net-row">
+                <input id="netServerInput" class="net-input" type="text" placeholder="服务器地址（如 ws://192.168.1.8:8787）" spellcheck="false">
+              </div>
+              <div class="net-row">
+                <button id="netCreateBtn" class="btn-secondary" type="button">创建房间</button>
+                <input id="netCodeInput" class="net-input net-code" type="text" maxlength="4" placeholder="房间号" spellcheck="false">
+                <button id="netJoinBtn" class="btn-secondary" type="button">加入房间</button>
+              </div>
+              <div id="netStatus" class="net-status">未连接</div>
+              <div id="netRoomBox" class="net-room hidden">
+                <div class="net-room-label">房间号</div>
+                <div id="netRoomCode" class="net-room-code">----</div>
+                <div id="netRoomHint" class="net-room-hint">把房间号告诉对手，让他输入后点「加入房间」</div>
+              </div>
+            </div>
+
+            <div class="opt-group" id="singleOpts">
+              <div class="opt-label">对手数量</div>
+              <div class="seg seg-sm" id="foeSeg">
+                <button type="button" class="seg-btn selected" data-foes="1">1 对 1</button>
+                <button type="button" class="seg-btn" data-foes="2">1 对 2</button>
+                <button type="button" class="seg-btn" data-foes="3">1 对 3</button>
+              </div>
+            </div>
+
+            <div class="opt-group hidden" id="duoOpts">
+              <div class="opt-label">红方由谁操作</div>
+              <div class="seg seg-sm" id="duoAISeg">
+                <button type="button" class="seg-btn selected" data-duoai="0">👥 玩家 2</button>
+                <button type="button" class="seg-btn" data-duoai="1">🤖 电脑接管</button>
+              </div>
+            </div>
+
+            <div class="opt-group">
+              <div class="opt-label">场地</div>
+              <div class="seg seg-sm" id="mapSeg">
+                <button type="button" class="seg-btn selected" data-map="random">🎲 随机轮换</button>
+                <button type="button" class="seg-btn" data-map="classic">🏗 经典六图</button>
+                <button type="button" class="seg-btn" data-map="flat">🛤 整块平台</button>
+              </div>
+            </div>
+
+            <div class="opt-group" id="diffGroup">
+              <div class="opt-label">电脑难度</div>
+              <div class="seg seg-sm" id="diffSeg">
+                <button type="button" class="seg-btn" data-diff="easy">😴 简单</button>
+                <button type="button" class="seg-btn selected" data-diff="normal">😎 普通</button>
+                <button type="button" class="seg-btn" data-diff="hard">🔥 困难</button>
+              </div>
+            </div>
+
+            <button id="startBtn" class="btn-primary" type="button">开始对战 <span>▶</span></button>
+            <div class="menu-foot">玩家 3 命 / 150 血 · 5 种炮弹 · 每回合可移动 360 码 · 持续战场 · 单机 / 同屏 / 联机</div>
+          </div>
+
+          <aside class="manual">
+            <div class="manual-title"><span>作战手册</span><small>30 秒上手</small></div>
+            <div class="step">
+              <div class="step-no n1">1</div>
+              <div><b>移动 &amp; 瞄准蓄力</b><p><kbd>A</kbd><kbd>D</kbd> 或 ◀ ▶ 左右移动（每回合 <em>360 码</em>）：可走上 <em>48 码台阶</em>、走下 <em>52 码落差</em>、跨过 <em>46 码窄缺口</em>。选「<em>整块平台</em>」场地时是一整条连续甲板，从这头能一路开到那头，没有断口也没有台阶——但每段甲板只靠两根石柱撑着，把同一段的两根都炸掉，那一段就整段连人带板落水。鼠标瞄准；<em>按住</em><kbd>空格</kbd> 或鼠标左键蓄力，松开开炮。头顶<em>力量条</em>越满，炮弹越快、弹坑越大。</p></div>
+            </div>
+            <div class="step">
+              <div class="step-no n2">2</div>
+              <div><b>5 种炮弹 · 品质越高越强</b><p><span class="tnt-word">标准弹</span>（普通，无限）／<span class="tnt-word">高爆弹</span>2 发／<span class="tnt-word">钻地弹</span>1 发穿透 2 件（精良）／<span class="tnt-word">燃烧弹</span>留下火场持续灼烧（史诗）／<span class="tnt-word">集束弹</span>分裂 3 枚子母弹（传说），后三种各 1 发。低力只啃木箱，满力才掀得动石板钢梁——虚线是预计弹坑。</p></div>
+            </div>
+            <div class="step">
+              <div class="step-no n3">3</div>
+              <div><b>看风向 · 拆支撑 · 以少打多</b><p>每回合随机刮风，虚线弹道已算进风力。单人可选 <em>1 对 1 / 1 对 2 / 1 对 3</em>；对手越多，电脑火力和能量越低。双人对战里红方可以交给<em>玩家 2</em>，也可以一键让<em>电脑接管</em>，人机、人人随时切换。场地可选<em>随机轮换 / 经典六图 / 整块平台</em>。支撑件共 16 种，含<em>油桶</em>（连锁爆炸）和<em>金属箱</em>（超硬掩体）；锚柱、岩基、草土台炸不烂。想让它落水，就炸掉脚下托架。</p></div>
+            </div>
+            <div class="step">
+              <div class="step-no n4">4</div>
+              <div><b>键盘也能玩</b><p><kbd>↑</kbd><kbd>↓</kbd> 仰角 · <kbd>←</kbd><kbd>→</kbd> 微调力度 · <kbd>A</kbd><kbd>D</kbd> 移动 · 按住 <kbd>空格</kbd> 蓄力松开开炮 · <kbd>1</kbd>~<kbd>5</kbd> 换弹 · <kbd>Esc</kbd> 暂停</p></div>
+            </div>
+            <div class="step">
+              <div class="step-no n5">5</div>
+              <div><b>联机对战 · 两台设备</b><p>选「<em>联机对战</em>」：一台点「<em>创建房间</em>」拿 4 位房间号，另一台填号点「<em>加入房间</em>」，自动开局。两端只传角度/力度/炮弹指令，战果必然一致。</p></div>
+            </div>
+            <div class="tip">💡 <em>战场不重置</em>：同一张图一路打到底，弹坑、塌方和残血全部保留；被击毁的坦克立刻退场，下一回合若还有命才以「援军」在安全地面重新入场。想专心练走位就选「整块平台」，一整条甲板随便开；想拆桥坠击就选「经典六图」。逆风打远加力，顺风别过猛；集束弹拆台、燃烧弹清场、钻地弹挖地基。</div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="resultScreen" class="screen hidden">
+        <div class="result-panel">
+          <div class="result-badge" id="resultBadge">🏆</div>
+          <div class="result-title" id="resultTitle">蓝方获胜！</div>
+          <div class="result-sub" id="resultSub">漂亮的一仗！</div>
+          <div class="scoreboard" id="scoreboard"></div>
+          <div class="result-btns">
+            <button id="againBtn" class="btn-primary" type="button">再来一局 <span>↻</span></button>
+            <button id="menuBtn" class="btn-secondary" type="button">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ 暂停遮罩 ============ -->
+    <div id="pauseOverlay" class="hidden">
+      <div class="pause-panel">
+        <div class="pause-title">暂停中</div>
+        <div class="pause-sub" id="pauseSub">喘口气，再战一回合</div>
+        <button id="resumeBtn" class="btn-primary" type="button">继续战斗 <span>▶</span></button>
+        <button id="restartBtn" class="btn-secondary" type="button">重新开始</button>
+        <button id="quitBtn" class="btn-secondary" type="button">返回主菜单</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rotateTip">📱 横屏游玩更舒服</div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
